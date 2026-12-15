@@ -18,6 +18,7 @@ import {
 import {
   ACTIVATION_SPECS,
   createNetwork,
+  evaluateFieldGrid,
   evaluateMetrics,
   trainEpoch,
   type ActivationId,
@@ -25,6 +26,15 @@ import {
   type TrainingMetrics,
 } from './nn/network';
 import {
+  TRAINING_PACE_CONFIGS,
+  appendBoundaryKeyframe,
+  extractLayer1Params,
+  type BoundaryKeyframe,
+  type TrainingPace,
+} from './nn/boundaryAnimation';
+import {
+  DECISION_FIELD_BOUND,
+  DECISION_FIELD_RES,
   DecisionPlaneCanvas,
   type InspectedNeuron,
 } from './components/DecisionPlaneCanvas';
@@ -68,6 +78,19 @@ import {
 
 const WORKSPACE_LAYOUT_KEY = 'manifoldlab-workspace-layout-v1';
 const LEGACY_WORKSPACE_LAYOUT_KEY = 'bend-compose-workspace-layout-v1';
+
+function captureBoundaryKeyframe(
+  net: NetworkModel,
+  m: TrainingMetrics
+): BoundaryKeyframe {
+  return {
+    epoch: net.epoch,
+    loss: m.loss,
+    accuracy: m.accuracy,
+    grid: evaluateFieldGrid(net, DECISION_FIELD_RES, DECISION_FIELD_BOUND, null),
+    layer1Params: extractLayer1Params(net),
+  };
+}
 
 export default function App() {
   const [datasetId, setDatasetId] = useState<DatasetId>('spiral');
@@ -131,14 +154,35 @@ export default function App() {
 
   const networkRef = useRef<NetworkModel>(createNetwork([8, 8, 4], 'tanh', 1337));
   const [renderTick, setRenderTick] = useState<number>(0);
+  const [resetNonce, setResetNonce] = useState<number>(0);
   const [metrics, setMetrics] = useState<TrainingMetrics>(() =>
     evaluateMetrics(networkRef.current, data)
   );
+  const [trainingPace, setTrainingPace] = useState<TrainingPace>('normal');
+  const [smoothTransitions, setSmoothTransitions] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [showEvolutionTrails, setShowEvolutionTrails] = useState<boolean>(true);
+  const [boundaryHistory, setBoundaryHistory] = useState<BoundaryKeyframe[]>(() => [
+    captureBoundaryKeyframe(
+      networkRef.current,
+      evaluateMetrics(networkRef.current, data)
+    ),
+  ]);
+  const [stepTransitionFrames, setStepTransitionFrames] = useState<
+    BoundaryKeyframe[] | null
+  >(null);
+  const [transitionDurationMs, setTransitionDurationMs] = useState<number>(0);
 
   const dataRef = useRef(data);
   dataRef.current = data;
   const lrRef = useRef(learningRate);
   lrRef.current = learningRate;
+  const paceRef = useRef(trainingPace);
+  paceRef.current = trainingPace;
+  const boundaryHistoryRef = useRef(boundaryHistory);
+  boundaryHistoryRef.current = boundaryHistory;
 
   const syncMetrics = useCallback(() => {
     setMetrics(evaluateMetrics(networkRef.current, dataRef.current));
@@ -156,37 +200,69 @@ export default function App() {
       const targetData = nextData ?? dataRef.current;
       const net = createNetwork(nextHidden, nextActivation, seed);
       let latest = evaluateMetrics(net, targetData);
-      for (let i = 0; i < pretrainEpochs; i++) {
+      let history: BoundaryKeyframe[] = [captureBoundaryKeyframe(net, latest)];
+
+      // Record evenly spaced keyframes during Guided Stage pretraining so full evolution can be scrubbed/replayed
+      const sampleStride =
+        pretrainEpochs > 0 ? Math.max(1, Math.floor(pretrainEpochs / 22)) : 1;
+
+      for (let i = 1; i <= pretrainEpochs; i++) {
         latest = trainEpoch(net, targetData, lrRef.current);
+        if (i % sampleStride === 0 || i === pretrainEpochs) {
+          history = appendBoundaryKeyframe(
+            history,
+            captureBoundaryKeyframe(net, latest),
+            64
+          );
+        }
       }
+
       networkRef.current = net;
+      boundaryHistoryRef.current = history;
+      setBoundaryHistory(history);
+      setStepTransitionFrames(null);
+      setTransitionDurationMs(0);
+      setResetNonce((n) => n + 1);
       setMetrics(latest);
       setRenderTick((t) => t + 1);
     },
     []
   );
 
-  // Smooth training loop while Play is active
+  // Smoothly paced training loop while Play is active (canvas interpolates at 60fps between batches)
   useEffect(() => {
     if (!isTraining) return;
     let rafId = 0;
+    let lastBatchTime = 0;
 
-    const tick = () => {
-      const net = networkRef.current;
-      const currentData = dataRef.current;
-      // 4 epochs per animation frame gives crisp, responsive visual convergence
-      let latest = metrics;
-      for (let i = 0; i < 4; i++) {
-        latest = trainEpoch(net, currentData, lrRef.current);
+    const tick = (now: number) => {
+      const cfg = TRAINING_PACE_CONFIGS[paceRef.current];
+      if (lastBatchTime === 0 || now - lastBatchTime >= cfg.batchIntervalMs) {
+        lastBatchTime = now;
+        const net = networkRef.current;
+        const currentData = dataRef.current;
+        let latest = evaluateMetrics(net, currentData);
+        for (let i = 0; i < cfg.epochsPerBatch; i++) {
+          latest = trainEpoch(net, currentData, lrRef.current);
+        }
+        const kf = captureBoundaryKeyframe(net, latest);
+        const nextHistory = appendBoundaryKeyframe(
+          boundaryHistoryRef.current,
+          kf,
+          64
+        );
+        boundaryHistoryRef.current = nextHistory;
+        setBoundaryHistory(nextHistory);
+        setStepTransitionFrames(null);
+        setTransitionDurationMs(cfg.transitionMs);
+        setMetrics(latest);
+        setRenderTick((t) => t + 1);
       }
-      setMetrics(latest);
-      setRenderTick((t) => t + 1);
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isTraining]);
 
   const handleSelectDataset = (id: DatasetId) => {
@@ -222,10 +298,28 @@ export default function App() {
   const handleStep = () => {
     setIsTraining(false);
     const net = networkRef.current;
+    const currentData = dataRef.current;
+    const startKf =
+      boundaryHistoryRef.current[boundaryHistoryRef.current.length - 1] ??
+      captureBoundaryKeyframe(net, evaluateMetrics(net, currentData));
+
+    const transitionFrames: BoundaryKeyframe[] = [startKf];
+    let nextHistory = boundaryHistoryRef.current;
     let latest = metrics;
-    for (let i = 0; i < 15; i++) {
-      latest = trainEpoch(net, dataRef.current, learningRate);
+
+    for (let i = 1; i <= 15; i++) {
+      latest = trainEpoch(net, currentData, learningRate);
+      if (i % 5 === 0) {
+        const kf = captureBoundaryKeyframe(net, latest);
+        transitionFrames.push(kf);
+        nextHistory = appendBoundaryKeyframe(nextHistory, kf, 64);
+      }
     }
+
+    boundaryHistoryRef.current = nextHistory;
+    setBoundaryHistory(nextHistory);
+    setStepTransitionFrames(transitionFrames);
+    setTransitionDurationMs(460);
     setMetrics(latest);
     setRenderTick((t) => t + 1);
   };
@@ -836,10 +930,21 @@ export default function App() {
                           network={networkRef.current}
                           data={data}
                           renderTick={renderTick}
+                          resetNonce={resetNonce}
+                          isTraining={isTraining}
                           inspectedNeuron={inspectedNeuron}
                           showHalfPlanes={showHalfPlanes}
                           addPointMode={addPointMode}
                           selectedPoint={selectedPoint}
+                          boundaryHistory={boundaryHistory}
+                          stepTransitionFrames={stepTransitionFrames}
+                          transitionDurationMs={transitionDurationMs}
+                          smoothTransitions={smoothTransitions}
+                          showEvolutionTrails={showEvolutionTrails}
+                          trainingPace={trainingPace}
+                          onChangePace={setTrainingPace}
+                          onToggleSmooth={() => setSmoothTransitions((v) => !v)}
+                          onToggleTrails={() => setShowEvolutionTrails((v) => !v)}
                           onSelectPoint={setSelectedPoint}
                           onAddPoint={handleAddPoint}
                           onResetInspection={() => setInspectedNeuron(null)}
