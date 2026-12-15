@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Eye,
   EyeOff,
+  LayoutGrid,
   MessageSquare,
   Pause,
   Play,
@@ -31,8 +32,13 @@ import { LatentSpaceCanvas } from './components/LatentSpaceCanvas';
 import { LogitSurface3DCanvas } from './components/LogitSurface3DCanvas';
 import { NetworkGraph } from './components/NetworkGraph';
 import { ActivationAndLossPanel } from './components/ActivationAndLossPanel';
+import { GradientNormChart } from './components/GradientNormChart';
 import { NeuronInspectorPanel } from './components/NeuronInspectorPanel';
 import { DockablePanel } from './components/DockablePanel';
+import {
+  WorkspaceLayoutOverlay,
+  type WorkspaceOverlaySummary,
+} from './components/WorkspaceLayoutOverlay';
 import { GuidedStages, type GuidedStageConfig } from './components/GuidedStages';
 import { AssistantChatDrawer } from './components/AssistantChatDrawer';
 import { buildSandboxContextSnapshot } from './nn/assistantContext';
@@ -49,17 +55,19 @@ import {
   colSpanToTailwindClass,
   deserializeWorkspaceLayout,
   detectActivePreset,
+  dropPanelInQuadrant,
   nudgePanel,
-  reorderPanels,
   resolvePanelColSpans,
   serializeWorkspaceLayout,
   togglePanelWidth,
+  type QuadrantId,
   type WorkspacePanelConfig,
   type WorkspacePanelId,
   type WorkspacePresetId,
 } from './layout/workspaceLayout';
 
-const WORKSPACE_LAYOUT_KEY = 'bend-compose-workspace-layout-v1';
+const WORKSPACE_LAYOUT_KEY = 'manifoldlab-workspace-layout-v1';
+const LEGACY_WORKSPACE_LAYOUT_KEY = 'bend-compose-workspace-layout-v1';
 
 export default function App() {
   const [datasetId, setDatasetId] = useState<DatasetId>('spiral');
@@ -91,17 +99,24 @@ export default function App() {
   >(() => {
     try {
       return deserializeWorkspaceLayout(
-        window.localStorage.getItem(WORKSPACE_LAYOUT_KEY)
+        window.localStorage.getItem(WORKSPACE_LAYOUT_KEY) ??
+          window.localStorage.getItem(LEGACY_WORKSPACE_LAYOUT_KEY)
       );
     } catch {
       return DEFAULT_WORKSPACE_LAYOUT;
     }
   });
-  const [draggedPanelId, setDraggedPanelId] =
-    useState<WorkspacePanelId | null>(null);
-  const draggedPanelRef = useRef<WorkspacePanelId | null>(null);
-  const [dropTargetPanelId, setDropTargetPanelId] =
-    useState<WorkspacePanelId | null>(null);
+  const [layoutOverlay, setLayoutOverlay] = useState<{
+    open: boolean;
+    activePanelId: WorkspacePanelId | null;
+    isPointerDragging: boolean;
+    pointerPos: { x: number; y: number } | null;
+  }>({
+    open: false,
+    activePanelId: null,
+    isPointerDragging: false,
+    pointerPos: null,
+  });
 
   useEffect(() => {
     try {
@@ -316,23 +331,50 @@ export default function App() {
     setWorkspacePanels((prev) => togglePanelWidth(prev, id));
   };
 
-  const handlePanelDragStart = (id: WorkspacePanelId) => {
-    draggedPanelRef.current = id;
-    setDraggedPanelId(id);
-  };
+  const handleOpenOverlayDrag = useCallback(
+    (id: WorkspacePanelId, pos: { x: number; y: number }) => {
+      setLayoutOverlay({
+        open: true,
+        activePanelId: id,
+        isPointerDragging: true,
+        pointerPos: pos,
+      });
+    },
+    []
+  );
 
-  const handlePanelDrop = (
-    targetId: WorkspacePanelId,
-    transferId?: WorkspacePanelId
-  ) => {
-    const sourceId = transferId || draggedPanelRef.current || draggedPanelId;
-    if (sourceId && sourceId !== targetId) {
-      setWorkspacePanels((prev) => reorderPanels(prev, sourceId, targetId));
-    }
-    draggedPanelRef.current = null;
-    setDraggedPanelId(null);
-    setDropTargetPanelId(null);
-  };
+  const handleOpenOverlayClick = useCallback((id: WorkspacePanelId | null) => {
+    setLayoutOverlay({
+      open: true,
+      activePanelId: id,
+      isPointerDragging: false,
+      pointerPos: null,
+    });
+  }, []);
+
+  const handleCloseLayoutOverlay = useCallback(() => {
+    setLayoutOverlay({
+      open: false,
+      activePanelId: null,
+      isPointerDragging: false,
+      pointerPos: null,
+    });
+  }, []);
+
+  const handleDropPanelInQuadrant = useCallback(
+    (panelId: WorkspacePanelId, quadrant: QuadrantId) => {
+      setWorkspacePanels((prev) =>
+        dropPanelInQuadrant(prev, panelId, quadrant)
+      );
+      setLayoutOverlay({
+        open: false,
+        activePanelId: null,
+        isPointerDragging: false,
+        pointerPos: null,
+      });
+    },
+    []
+  );
 
   const activePreset = detectActivePreset(workspacePanels);
   const panelSpans = resolvePanelColSpans(workspacePanels);
@@ -425,7 +467,7 @@ export default function App() {
             href="#sandbox"
             className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            Bend &amp; Compose
+            ManifoldLab
           </a>
 
           <nav
@@ -688,9 +730,20 @@ export default function App() {
               )}
             </div>
 
-            <span className="text-xs text-slate-500">
-              Drag any section header to move it, or toggle Side-by-Side / Full Width
-            </span>
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-xs text-slate-500">
+                Hold & drag any section bar (0.5s) or click to arrange in 4 corners
+              </span>
+              <button
+                type="button"
+                onClick={() => handleOpenOverlayClick(null)}
+                data-testid="open-layout-overlay-btn"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-sky-600" />
+                <span>Arrange Grid</span>
+              </button>
+            </div>
           </div>
 
           {/* Movable, Dockable 12-Column Interactive Workspace */}
@@ -942,6 +995,12 @@ export default function App() {
                       lossHistory={networkRef.current.lossHistory}
                       inspectedNeuron={null}
                     />
+
+                    <GradientNormChart
+                      history={networkRef.current.gradientNormHistory}
+                      numLayers={networkRef.current.layers.length}
+                      renderTick={renderTick}
+                    />
                   </div>
                 );
               } else {
@@ -969,30 +1028,11 @@ export default function App() {
                   colSpanClass={colSpanClass}
                   isFirst={idx === 0}
                   isLast={idx === workspacePanels.length - 1}
-                  isDragging={draggedPanelId === panel.id}
-                  isDropTarget={
-                    dropTargetPanelId === panel.id &&
-                    draggedPanelId !== null &&
-                    draggedPanelId !== panel.id
+                  isActiveInOverlay={
+                    layoutOverlay.open && layoutOverlay.activePanelId === panel.id
                   }
-                  onDragStart={handlePanelDragStart}
-                  onDragOver={(targetId) => {
-                    const activeDrag = draggedPanelRef.current || draggedPanelId;
-                    if (activeDrag && activeDrag !== targetId) {
-                      setDropTargetPanelId(targetId);
-                    }
-                  }}
-                  onDragLeave={(leavingId) => {
-                    setDropTargetPanelId((cur) =>
-                      cur === leavingId ? null : cur
-                    );
-                  }}
-                  onDrop={handlePanelDrop}
-                  onDragEnd={() => {
-                    draggedPanelRef.current = null;
-                    setDraggedPanelId(null);
-                    setDropTargetPanelId(null);
-                  }}
+                  onOpenOverlayDrag={handleOpenOverlayDrag}
+                  onOpenOverlayClick={handleOpenOverlayClick}
                   onMoveEarlier={handleMovePanelEarlier}
                   onMoveLater={handleMovePanelLater}
                   onToggleWidth={handleTogglePanelWidth}
@@ -1062,6 +1102,65 @@ export default function App() {
           <span>Ask Tutor</span>
         </button>
       )}
+
+      <WorkspaceLayoutOverlay
+        isOpen={layoutOverlay.open}
+        panels={workspacePanels}
+        activePanelId={layoutOverlay.activePanelId}
+        isPointerDragging={layoutOverlay.isPointerDragging}
+        pointerPos={layoutOverlay.pointerPos}
+        summary={
+          {
+            datasetName: activeDataset.name,
+            stageView,
+            accuracyPct,
+            architecture: [2, ...hiddenLayers, 1].join(' → '),
+            activationName:
+              activation === 'linear'
+                ? 'Linear'
+                : activation === 'tanh'
+                  ? 'Tanh'
+                  : activation === 'relu'
+                    ? 'ReLU'
+                    : 'Sigmoid',
+            inspectedLabel: inspectedNeuron
+              ? `Hidden ${inspectedNeuron.layerIndex + 1} · N${inspectedNeuron.neuronIndex + 1}`
+              : 'Output Neuron',
+            selectedPointLabel:
+              selectedPoint.dataIndex !== null
+                ? `#${selectedPoint.dataIndex + 1} (${selectedPoint.x.toFixed(2)}, ${selectedPoint.y.toFixed(2)})`
+                : `(${selectedPoint.x.toFixed(2)}, ${selectedPoint.y.toFixed(2)})`,
+          } satisfies WorkspaceOverlaySummary
+        }
+        onSelectCard={(id) =>
+          setLayoutOverlay((cur) => ({
+            ...cur,
+            activePanelId: id,
+            isPointerDragging: false,
+            pointerPos: null,
+          }))
+        }
+        onStartCardDrag={(id, pos) =>
+          setLayoutOverlay((cur) => ({
+            ...cur,
+            activePanelId: id,
+            isPointerDragging: true,
+            pointerPos: pos,
+          }))
+        }
+        onUpdatePointerPos={(pos) =>
+          setLayoutOverlay((cur) => ({
+            ...cur,
+            pointerPos: pos,
+          }))
+        }
+        onDropInQuadrant={handleDropPanelInQuadrant}
+        onResetDefault={() => {
+          handleApplyPreset('default');
+          handleCloseLayoutOverlay();
+        }}
+        onClose={handleCloseLayoutOverlay}
+      />
 
       <AssistantChatDrawer
         isOpen={isChatOpen}

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Neural Network Geometry Visualizer
+# ManifoldLab
 
 **Don't just train a neural network. Watch it reshape space.**
 
@@ -10,15 +10,18 @@ An interactive deep learning playground that makes the geometry of neural networ
 
 <br/>
 
+[![Made with Google AI Studio](https://img.shields.io/badge/Made%20with-Google%20AI%20Studio-4285F4?logo=google&logoColor=white)](https://aistudio.google.com)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-38%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-45%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
+
+<sub>Built with <a href="https://aistudio.google.com">Google AI Studio</a>.</sub>
 
 <br/>
 
-<img src="docs/screenshots/hero-workbench.png" alt="Bend & Compose workbench — Two Spirals decision boundary and interactive network graph" width="100%" />
+<img src="docs/screenshots/hero-workbench.png" alt="ManifoldLab workbench — Two Spirals decision boundary and interactive network graph" width="100%" />
 
 <sub><em>Trained <code>[8-8-4]</code> Tanh network conquering the Two Spirals dataset alongside the live layer-by-layer network graph and weight polarity view.</em></sub>
 
@@ -42,7 +45,7 @@ The missing piece is geometry.
 
 A neuron computes a weighted sum and applies an activation function. Geometrically, its weights and bias define a boundary; its activation determines how the space behaves around that boundary. Stack linear layers without a nonlinear activation and they collapse into one linear transformation. Add a bend, then compose layers, and the network can build increasingly expressive regions.
 
-**Bend & Compose** turns that process into something you can see, manipulate, and inspect. Follow a point through the network, watch the decision boundary evolve, unfold hidden representations, and inspect the exact mathematics behind an individual neuron.
+**ManifoldLab** turns that process into something you can see, manipulate, and inspect. Follow a point through the network, watch the decision boundary evolve, unfold hidden representations, and inspect the exact mathematics behind an individual neuron.
 
 ## Explore the workbench
 
@@ -118,14 +121,20 @@ Select a dataset point or coordinate in the **Decision Plane**, **3D Surface**, 
 
 You can also select points using coordinate sliders and the **Class A / B Sample** controls in the Neuron Inspector. A target ring, coordinate guides, and a floating coordinate label make the active point easy to follow.
 
-### 7. Movable, dockable workspace
+### 7. Movable, dockable 4-corner workspace
 
 Arrange the **Decision Plane**, **Network Graph**, and **Neuron Inspector** around the way you want to investigate a network.
 
-- Drag panel headers or use the move and width controls.
-- Switch between **Default**, **Network + Inspector**, and **Plane + Inspector** presets.
-- Choose **Side-by-Side** or **Full Width** for individual panels.
+- **4-corner blurred layout overlay:** Click any panel header—or press and hold-drag for half a second—to blur the workbench and divide the screen into four corners with minimized previews of each view and an open 4th slot. Drop any view into a corner to swap or pair views side by side and immediately return to the live workspace.
+- Switch between **Default**, **Network + Inspector**, and **Plane + Inspector** presets, or click **Arrange Grid**.
+- Choose **Side-by-Side** or **Full Width** for individual panels, or use the earlier/later controls.
 - Layout preferences persist automatically in `localStorage`.
+
+<p align="center">
+  <img src="docs/screenshots/layout-quadrant-overlay.png" alt="ManifoldLab 4-corner blurred workspace layout overlay" width="100%" />
+  <br/>
+  <sub><em>Pressing and holding a panel header (0.5s) or clicking Arrange Grid opens the blurred 4-corner spatial layout picker with minimized view previews.</em></sub>
+</p>
 
 ### 8. Guided geometric experiments
 
@@ -165,27 +174,43 @@ The tutor uses a server-side Gemini integration. The visualizer itself does not 
 | **Sigmoid** | Smooth squash from `0` to `1` |
 | **Linear** | Identity, `a = z`; stacked linear layers remain linear |
 
-## Getting started
+## How to use the website
 
-### Prerequisites
+There are two ways to run and explore **ManifoldLab**:
+
+### Option 1: Use it with Google AI Studio
+
+You can launch and customize **ManifoldLab** directly in your browser without any local setup:
+
+1. Open [Google AI Studio](https://aistudio.google.com).
+2. Click the **`+`** button and select **Import from GitHub**.
+3. Paste the repository link:
+
+```text
+https://github.com/RafMdn/Neural-Network-Geometry-Visualizer
+```
+
+### Option 2: Run locally
+
+#### Prerequisites
 
 - **Node.js 22+**
 - npm
 
-### 1. Clone the repository
+#### 1. Clone the repository
 
 ```bash
 git clone https://github.com/RafMdn/Neural-Network-Geometry-Visualizer.git
 cd Neural-Network-Geometry-Visualizer
 ```
 
-### 2. Install dependencies
+#### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Configure the optional tutor integration
+#### 3. Configure the optional tutor integration
 
 The neural network engine, training, decision plane, 3D surface, latent space, and neuron inspector run locally in the browser. **No API key is required for the core visualizer.**
 
@@ -205,7 +230,7 @@ Get a key from [Google AI Studio](https://aistudio.google.com/app/apikey).
 
 Keep the key server-side. Do not expose it in client-side code or commit your `.env` file.
 
-### 4. Run in development
+#### 4. Run in development
 
 ```bash
 npm run dev
@@ -213,7 +238,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### 5. Build and run in production
+#### 5. Build and run in production
 
 ```bash
 npm run build
@@ -234,7 +259,7 @@ npm run lint
 npx tsx --test src/nn/*.test.ts src/layout/*.test.ts
 ```
 
-The project currently includes **38 unit tests** covering the core modules.
+The project currently includes **45 unit tests** covering the core modules.
 
 ## Under the hood
 
@@ -256,7 +281,7 @@ No TensorFlow.js, PyTorch, or Three.js dependency is required by the custom math
 ## Project structure
 
 ```text
-Neural-Network-Geometry-Visualizer/
+ManifoldLab/
 ├── server.ts                         # Express + Vite dev/prod server and SSE tutor endpoint
 ├── index.html                        # App entry point and metadata
 ├── docs/
@@ -283,6 +308,7 @@ Neural-Network-Geometry-Visualizer/
         ├── NeuronInspectorPanel.tsx
         ├── ActivationAndLossPanel.tsx
         ├── DockablePanel.tsx
+        ├── WorkspaceLayoutOverlay.tsx
         ├── GuidedStages.tsx
         └── AssistantChatDrawer.tsx
 ```
@@ -326,6 +352,8 @@ This project is licensed under the [MIT License](LICENSE).
 
 **Explore the geometry. Understand the network.**
 
-[Back to top](#neural-network-geometry-visualizer)
+<sub>Made with <a href="https://aistudio.google.com">Google AI Studio</a></sub>
+
+[Back to top](#manifoldlab)
 
 </div>

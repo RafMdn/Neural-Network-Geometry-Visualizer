@@ -49,6 +49,12 @@ export interface LayerState {
   vB: Float64Array;
 }
 
+export interface GradientEpochRecord {
+  epoch: number;
+  /** L2 norm of the loss gradient (weights + biases) for each layer l = 0..L-1 */
+  layerNorms: number[];
+}
+
 export interface NetworkModel {
   hiddenLayers: number[];
   activation: ActivationId;
@@ -56,6 +62,7 @@ export interface NetworkModel {
   epoch: number;
   adamStep: number;
   lossHistory: number[];
+  gradientNormHistory: GradientEpochRecord[];
   seed: number;
 }
 
@@ -172,6 +179,7 @@ export function createNetwork(
     epoch: 0,
     adamStep: 0,
     lossHistory: [],
+    gradientNormHistory: [],
     seed,
   };
 }
@@ -183,6 +191,10 @@ export function cloneNetwork(net: NetworkModel): NetworkModel {
     epoch: net.epoch,
     adamStep: net.adamStep,
     lossHistory: [...net.lossHistory],
+    gradientNormHistory: net.gradientNormHistory.map((r) => ({
+      epoch: r.epoch,
+      layerNorms: [...r.layerNorms],
+    })),
     seed: net.seed,
     layers: net.layers.map((l) => ({
       inSize: l.inSize,
@@ -329,13 +341,18 @@ export function trainEpoch(
   const bc2 = 1 - Math.pow(beta2, net.adamStep);
   const invN = 1 / data.length;
 
+  const layerNorms: number[] = new Array(numLayers);
+
   for (let l = 0; l < numLayers; l++) {
     const layer = net.layers[l];
     const gW = gradW[l];
     const gB = gradB[l];
+    let gradSqSum = 0;
 
     for (let idx = 0; idx < layer.weights.length; idx++) {
-      const g = gW[idx] * invN + l2Reg * layer.weights[idx];
+      const dataGrad = gW[idx] * invN;
+      gradSqSum += dataGrad * dataGrad;
+      const g = dataGrad + l2Reg * layer.weights[idx];
       layer.mW[idx] = beta1 * layer.mW[idx] + (1 - beta1) * g;
       layer.vW[idx] = beta2 * layer.vW[idx] + (1 - beta2) * g * g;
       const mHat = layer.mW[idx] / bc1;
@@ -345,12 +362,15 @@ export function trainEpoch(
 
     for (let o = 0; o < layer.outSize; o++) {
       const g = gB[o] * invN;
+      gradSqSum += g * g;
       layer.mB[o] = beta1 * layer.mB[o] + (1 - beta1) * g;
       layer.vB[o] = beta2 * layer.vB[o] + (1 - beta2) * g * g;
       const mHat = layer.mB[o] / bc1;
       const vHat = layer.vB[o] / bc2;
       layer.biases[o] -= (learningRate * mHat) / (Math.sqrt(vHat) + eps);
     }
+
+    layerNorms[l] = Math.sqrt(gradSqSum);
   }
 
   net.epoch += 1;
@@ -358,6 +378,14 @@ export function trainEpoch(
   net.lossHistory.push(loss);
   if (net.lossHistory.length > 300) {
     net.lossHistory.shift();
+  }
+
+  net.gradientNormHistory.push({
+    epoch: net.epoch,
+    layerNorms,
+  });
+  if (net.gradientNormHistory.length > 300) {
+    net.gradientNormHistory.shift();
   }
 
   return {

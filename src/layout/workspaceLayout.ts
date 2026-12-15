@@ -239,3 +239,138 @@ export function deserializeWorkspaceLayout(
     return DEFAULT_WORKSPACE_LAYOUT;
   }
 }
+
+export type QuadrantId =
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
+
+export type QuadrantSlots = Record<QuadrantId, WorkspacePanelId | null>;
+
+export const QUADRANT_ORDER: QuadrantId[] = [
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+];
+
+export const QUADRANT_META: Record<
+  QuadrantId,
+  { label: string; row: 'top' | 'bottom'; side: 'left' | 'right' }
+> = {
+  'top-left': { label: 'Top Left', row: 'top', side: 'left' },
+  'top-right': { label: 'Top Right', row: 'top', side: 'right' },
+  'bottom-left': { label: 'Bottom Left', row: 'bottom', side: 'left' },
+  'bottom-right': { label: 'Bottom Right', row: 'bottom', side: 'right' },
+};
+
+/**
+ * Project the linear panel list onto the 2x2 (4-corner) workspace grid.
+ * - `[half, half, full]` -> Top-Left, Top-Right, Bottom-Left (Bottom-Right open)
+ * - `[full, half, half]` -> Top-Left (Top-Right open), Bottom-Left, Bottom-Right
+ * - Any other combination fills Top-Left, Top-Right, Bottom-Left cleanly.
+ */
+export function panelsToQuadrants(
+  panels: WorkspacePanelConfig[]
+): QuadrantSlots {
+  const slots: QuadrantSlots = {
+    'top-left': null,
+    'top-right': null,
+    'bottom-left': null,
+    'bottom-right': null,
+  };
+
+  if (panels.length === 0) return slots;
+
+  // If the first panel is full-width, it occupies the top row by itself,
+  // placing the remaining two panels on the bottom row.
+  if (panels[0].width === 'full' && panels.length >= 3) {
+    slots['top-left'] = panels[0].id;
+    slots['top-right'] = null;
+    slots['bottom-left'] = panels[1].id;
+    slots['bottom-right'] = panels[2].id;
+    return slots;
+  }
+
+  slots['top-left'] = panels[0]?.id ?? null;
+  slots['top-right'] = panels[1]?.id ?? null;
+  slots['bottom-left'] = panels[2]?.id ?? null;
+  slots['bottom-right'] = null;
+  return slots;
+}
+
+/**
+ * Convert a 4-corner grid arrangement back into ordered WorkspacePanelConfigs.
+ * - A row containing 2 panels renders both side-by-side (`half`).
+ * - A row containing 1 panel expands that panel across the row (`full`).
+ */
+export function quadrantsToPanels(
+  slots: QuadrantSlots
+): WorkspacePanelConfig[] {
+  const topIds = [slots['top-left'], slots['top-right']].filter(
+    (id): id is WorkspacePanelId => id !== null
+  );
+  const bottomIds = [slots['bottom-left'], slots['bottom-right']].filter(
+    (id): id is WorkspacePanelId => id !== null
+  );
+
+  const result: WorkspacePanelConfig[] = [];
+
+  if (topIds.length === 1) {
+    result.push({ id: topIds[0], width: 'full' });
+  } else {
+    for (const id of topIds) {
+      result.push({ id, width: 'half' });
+    }
+  }
+
+  if (bottomIds.length === 1) {
+    result.push({ id: bottomIds[0], width: 'full' });
+  } else {
+    for (const id of bottomIds) {
+      result.push({ id, width: 'half' });
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Place `draggedId` into `targetQuadrant` on the 4-corner layout grid.
+ * - Dropping onto an occupied corner swaps the two views.
+ * - Dropping onto the open 4th corner moves the view there, pairing it with
+ *   its new row neighbor and expanding the vacated row's solo view to full width.
+ */
+export function dropPanelInQuadrant(
+  panels: WorkspacePanelConfig[],
+  draggedId: WorkspacePanelId,
+  targetQuadrant: QuadrantId
+): WorkspacePanelConfig[] {
+  const slots = panelsToQuadrants(panels);
+  const sourceQuadrant = QUADRANT_ORDER.find((q) => slots[q] === draggedId);
+  if (!sourceQuadrant || sourceQuadrant === targetQuadrant) {
+    return panels;
+  }
+
+  const occupant = slots[targetQuadrant];
+  const nextSlots: QuadrantSlots = { ...slots };
+  nextSlots[targetQuadrant] = draggedId;
+  nextSlots[sourceQuadrant] = occupant;
+
+  return quadrantsToPanels(nextSlots);
+}
+
+export function getQuadrantRowPartner(quadrant: QuadrantId): QuadrantId {
+  switch (quadrant) {
+    case 'top-left':
+      return 'top-right';
+    case 'top-right':
+      return 'top-left';
+    case 'bottom-left':
+      return 'bottom-right';
+    case 'bottom-right':
+      return 'bottom-left';
+  }
+}
+

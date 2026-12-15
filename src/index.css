@@ -57,3 +57,40 @@ input[type="range"].lab-slider::-moz-range-thumb {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
   cursor: pointer;
 }
+
+@keyframes overlayFadeScale {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes holdProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-overlay-in {
+  animation: overlayFadeScale 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-hold-progress {
+  transform-origin: left center;
+  animation: holdProgressFill 450ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-overlay-in,
+  .animate-hold-progress {
+    animation: none;
+  }
+}
+

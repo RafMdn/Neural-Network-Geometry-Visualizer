@@ -5,7 +5,10 @@ import {
   WORKSPACE_PRESETS,
   detectActivePreset,
   deserializeWorkspaceLayout,
+  dropPanelInQuadrant,
   nudgePanel,
+  panelsToQuadrants,
+  quadrantsToPanels,
   reorderPanels,
   resolvePanelColSpans,
   serializeWorkspaceLayout,
@@ -87,3 +90,71 @@ test('serialize and deserialize safely handle valid layouts and corrupt input', 
     DEFAULT_WORKSPACE_LAYOUT
   );
 });
+
+test('panelsToQuadrants maps default and top-full layouts to the 2x2 corner grid', () => {
+  assert.deepEqual(panelsToQuadrants(DEFAULT_WORKSPACE_LAYOUT), {
+    'top-left': 'stage',
+    'top-right': 'network',
+    'bottom-left': 'inspector',
+    'bottom-right': null,
+  });
+
+  const topFull = [
+    { id: 'stage' as const, width: 'full' as const },
+    { id: 'inspector' as const, width: 'half' as const },
+    { id: 'network' as const, width: 'half' as const },
+  ];
+  assert.deepEqual(panelsToQuadrants(topFull), {
+    'top-left': 'stage',
+    'top-right': null,
+    'bottom-left': 'inspector',
+    'bottom-right': 'network',
+  });
+  assert.deepEqual(quadrantsToPanels(panelsToQuadrants(topFull)), topFull);
+});
+
+test('dropPanelInQuadrant swaps occupied corners cleanly and matches presets', () => {
+  // Dragging Inspector into Top-Right swaps with Network -> Plane + Inspector
+  const swapped = dropPanelInQuadrant(
+    DEFAULT_WORKSPACE_LAYOUT,
+    'inspector',
+    'top-right'
+  );
+  assert.deepEqual(swapped, [
+    { id: 'stage', width: 'half' },
+    { id: 'inspector', width: 'half' },
+    { id: 'network', width: 'full' },
+  ]);
+  assert.equal(detectActivePreset(swapped), 'stage-inspector');
+
+  // Dropping onto its own corner is a no-op
+  assert.deepEqual(
+    dropPanelInQuadrant(DEFAULT_WORKSPACE_LAYOUT, 'stage', 'top-left'),
+    DEFAULT_WORKSPACE_LAYOUT
+  );
+});
+
+test('dropPanelInQuadrant moves a panel into the open 4th corner and rebalances rows', () => {
+  // Moving Network from Top-Right into Bottom-Right leaves Stage full-width on top
+  // and pairs Inspector + Network side-by-side on the bottom row
+  const movedToEmpty = dropPanelInQuadrant(
+    DEFAULT_WORKSPACE_LAYOUT,
+    'network',
+    'bottom-right'
+  );
+  assert.deepEqual(movedToEmpty, [
+    { id: 'stage', width: 'full' },
+    { id: 'inspector', width: 'half' },
+    { id: 'network', width: 'half' },
+  ]);
+  assert.deepEqual(resolvePanelColSpans(movedToEmpty), [12, 6, 6]);
+
+  // Moving Inspector from Bottom-Left into Top-Right brings it back beside Stage
+  const movedBackUp = dropPanelInQuadrant(movedToEmpty, 'inspector', 'top-right');
+  assert.deepEqual(movedBackUp, [
+    { id: 'stage', width: 'half' },
+    { id: 'inspector', width: 'half' },
+    { id: 'network', width: 'full' },
+  ]);
+});
+
