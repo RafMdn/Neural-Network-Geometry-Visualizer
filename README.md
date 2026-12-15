@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36380699/README.md)
 <div align="center">
 
 # Neural Network Geometry Visualizer
@@ -17,6 +16,12 @@ An interactive deep learning playground that makes the geometry of neural networ
 ![Tests](https://img.shields.io/badge/Tests-38%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+<br/>
+
+<img src="docs/screenshots/hero-workbench.png" alt="Bend & Compose workbench — Two Spirals decision boundary and interactive network graph" width="100%" />
+
+<sub><em>Trained <code>[8-8-4]</code> Tanh network conquering the Two Spirals dataset alongside the live layer-by-layer network graph and weight polarity view.</em></sub>
+
 </div>
 
 ---
@@ -27,9 +32,9 @@ An interactive deep learning playground that makes the geometry of neural networ
 
 Neural networks are often introduced as equations:
 
-\[
+$$
 x \rightarrow W_1x+b_1 \rightarrow f(\cdot) \rightarrow \cdots \rightarrow \hat{y}
-\]
+$$
 
 You can learn every symbol and still wonder what the network is actually doing.
 
@@ -47,9 +52,9 @@ A neuron computes a weighted sum and applies an activation function. Geometrical
 - Colorblind-conscious class encoding: **Class A** uses azure circles; **Class B** uses amber diamonds.
 - Toggle **Layer 1 Split Lines** to overlay the learned neuron thresholds:
 
-  \[
-  w_1x_1+w_2x_2+b=0
-  \]
+$$
+w_1x_1+w_2x_2+b=0
+$$
 
 - Click the plot in **+ Class A** or **+ Class B** mode to add custom training points.
 
@@ -59,6 +64,12 @@ A neuron computes a weighted sum and applies an activation function. Geometrical
 - Orbit by dragging, zoom, use **Isometric**, **Side**, and **Top** camera presets, or enable auto-spin.
 - Inspect the translucent `z = 0` decision plane and elevated stems connecting data points to the surface.
 - Compare a linear network's flat, tilted plane with the curved ridges and valleys produced by nonlinear networks.
+
+<p align="center">
+  <img src="docs/screenshots/3d-logit-surface.png" alt="3D perspective logit surface alongside the live Neuron Inspector" width="100%" />
+  <br/>
+  <sub><em>Elevated 3D output logits <code>z(x₁, x₂)</code> piercing the <code>z = 0</code> decision plane, synced side-by-side with the Neuron Inspector.</em></sub>
+</p>
 
 ### 3. Interactive 2D latent space
 
@@ -71,6 +82,12 @@ Projection modes include:
 - **Neuron Pair** — choose two neurons as custom projection axes.
 
 Use the **Input → Layer** morph slider or **Animate Fold** playback to watch the representation transform. Live linear-separability metrics help reveal when a layer has made the classes easier to separate.
+
+<p align="center">
+  <img src="docs/screenshots/latent-space-folding.png" alt="Interactive 2D latent space folding — Hidden Layer 3 reaching 100% linear separability" width="100%" />
+  <br/>
+  <sub><em>Hidden Layer 3 unwinding the Two Spirals dataset into a linearly separable 2D projection with the warped coordinate grid and synced point highlight.</em></sub>
+</p>
 
 ### 4. Interactive network graph
 
@@ -88,6 +105,12 @@ Select any neuron to inspect its computation at the current point:
 - Incoming activations, weights, and signed contributions `wᵢ·aᵢ`.
 - One-click navigation to upstream and downstream neurons.
 - **Correct** / **Misclassified** status when inspecting a dataset sample.
+
+<p align="center">
+  <img src="docs/screenshots/neuron-inspector-split.png" alt="First-layer half-plane split synced with Neuron Inspector equations, weights, and operating point" width="100%" />
+  <br/>
+  <sub><em>Inspecting Hidden Layer 1 · Neuron 1: one straight half-plane cut paired with its exact equation, Tanh operating point, incoming weights, and outgoing connections.</em></sub>
+</p>
 
 ### 6. Synchronized point selection
 
@@ -236,6 +259,8 @@ No TensorFlow.js, PyTorch, or Three.js dependency is required by the custom math
 Neural-Network-Geometry-Visualizer/
 ├── server.ts                         # Express + Vite dev/prod server and SSE tutor endpoint
 ├── index.html                        # App entry point and metadata
+├── docs/
+│   └── screenshots/                  # README showcase captures
 └── src/
     ├── App.tsx                       # Workbench shell, training loop, synchronized state
     ├── nn/                           # Pure TypeScript ML and geometry modules
