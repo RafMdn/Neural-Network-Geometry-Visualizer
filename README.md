@@ -4,20 +4,25 @@
 
 **Don't just train a neural network. Watch it reshape space.**
 
+<p>
+  <a href="https://aistudio.google.com">
+    <img src="https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Built with Google AI Studio" />
+  </a>
+</p>
+
+### Built with [Google AI Studio](https://aistudio.google.com)
+
 An interactive deep learning playground that makes the geometry of neural networks tangible—from a neuron's first straight-line cut to the intricate decision regions formed by composing nonlinear layers.
 
-[Explore the repository](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer) · [Report a bug](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues) · [Request a feature](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues)
+[Explore the repository](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer) · [How to use the website](#how-to-use-the-website) · [Report a bug](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues) · [Request a feature](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues)
 
 <br/>
 
-[![Made with Google AI Studio](https://img.shields.io/badge/Made%20with-Google%20AI%20Studio-4285F4?logo=google&logoColor=white)](https://aistudio.google.com)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-45%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
-
-<sub>Built with <a href="https://aistudio.google.com">Google AI Studio</a>.</sub>
 
 <br/>
 
@@ -28,6 +33,9 @@ An interactive deep learning playground that makes the geometry of neural networ
 </div>
 
 ---
+
+> [!NOTE]
+> **Built with [Google AI Studio](https://aistudio.google.com).** Want to try or customize ManifoldLab in seconds without installing anything? See [Option 1: Use it with Google AI Studio](#option-1-use-it-with-google-ai-studio) below.
 
 > *With a bend between layers, composition becomes powerful. Each neuron in the first hidden layer splits the plane along a soft straight line. The next layer combines those half-planes into bounded regions; later layers sculpt those regions into shapes as intricate as the data require. A network learns to navigate geometry that no single straight line could ever describe.*
 
