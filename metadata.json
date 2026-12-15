@@ -1,0 +1,6 @@
+{
+  "name": "Bend & Compose — Neural Network Geometry Visualizer",
+  "description": "Interactive deep learning visualizer demonstrating how nonlinear activations bend half-planes into regions and intricate spiral boundaries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
