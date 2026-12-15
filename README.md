@@ -6,11 +6,13 @@
 
 <p>
   <a href="https://aistudio.google.com">
-    <img src="https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Built with Google AI Studio" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/built-with-google-ai-studio-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="docs/assets/built-with-google-ai-studio-light.svg" />
+      <img src="docs/assets/built-with-google-ai-studio-light.svg" alt="Built with Google AI Studio" height="44" />
+    </picture>
   </a>
 </p>
-
-### Built with [Google AI Studio](https://aistudio.google.com)
 
 An interactive deep learning playground that makes the geometry of neural networks tangible—from a neuron's first straight-line cut to the intricate decision regions formed by composing nonlinear layers.
 
@@ -21,7 +23,7 @@ An interactive deep learning playground that makes the geometry of neural networ
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-45%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-52%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 <br/>
@@ -33,9 +35,6 @@ An interactive deep learning playground that makes the geometry of neural networ
 </div>
 
 ---
-
-> [!NOTE]
-> **Built with [Google AI Studio](https://aistudio.google.com).** Want to try or customize ManifoldLab in seconds without installing anything? See [Option 1: Use it with Google AI Studio](#option-1-use-it-with-google-ai-studio) below.
 
 > *With a bend between layers, composition becomes powerful. Each neuron in the first hidden layer splits the plane along a soft straight line. The next layer combines those half-planes into bounded regions; later layers sculpt those regions into shapes as intricate as the data require. A network learns to navigate geometry that no single straight line could ever describe.*
 
@@ -267,7 +266,7 @@ npm run lint
 npx tsx --test src/nn/*.test.ts src/layout/*.test.ts
 ```
 
-The project currently includes **45 unit tests** covering the core modules.
+The project currently includes **52 unit tests** covering the core modules.
 
 ## Under the hood
 

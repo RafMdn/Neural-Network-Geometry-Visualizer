@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="286" height="48" viewBox="0 0 286 48" fill="none" role="img" aria-label="Built with Google AI Studio">
+  <title>Built with Google AI Studio</title>
+  <defs>
+    <linearGradient id="aistudio-sparkle-dark" x1="12" y1="0" x2="24" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="55%" stop-color="#8AB4F8" />
+      <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp GitHub-dark card button -->
+  <rect x="0.75" y="0.75" width="284.5" height="46.5" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5" />
+
+  <!-- Official Google AI Studio Icon (24x24 scaled to 24x24 at x=16, y=12) -->
+  <g transform="translate(16, 12)">
+    <path
+      d="M9.921 4.196H6.328A2.705 2.705 0 003.623 6.9v11.362a2.705 2.705 0 002.705 2.705h11.363a2.705 2.705 0 002.705-2.705v-4.756l1.623-1.113v5.87a4.329 4.329 0 01-4.328 4.328H6.328A4.329 4.329 0 012 18.263V6.901a4.328 4.328 0 014.328-4.329h4.545l-.952 1.624z"
+      fill="#E6EDF3"
+      fill-rule="evenodd"
+    />
+    <path
+      d="M17.82 0c.145 0 .268.104.299.246a7 7 0 001.9 3.484 7 7 0 003.485 1.901c.142.031.246.154.246.3a.308.308 0 01-.246.298A7 7 0 0020.02 8.13a7 7 0 00-1.912 3.535.297.297 0 01-.288.238.297.297 0 01-.288-.238A7 7 0 0015.62 8.13a7 7 0 00-3.535-1.912.297.297 0 01-.238-.288c0-.14.1-.26.238-.288A7 7 0 0015.62 3.73 7.001 7.001 0 0017.521.246.308.308 0 0117.82 0z"
+      fill="url(#aistudio-sparkle-dark)"
+    />
+  </g>
+
+  <!-- Subtle vertical divider -->
+  <line x1="51" y1="13" x2="51" y2="35" stroke="#30363D" stroke-width="1" />
+
+  <!-- Typography (single text + tspan keeps spacing exact across all OS fonts) -->
+  <text
+    x="64"
+    y="29"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    font-size="14"
+  ><tspan fill="#8B949E" font-weight="500">Built with </tspan><tspan fill="#F0F6FC" font-weight="700">Google AI Studio</tspan></text>
+
+  <!-- Subtle external arrow -->
+  <path
+    d="M262 28L270 20M270 20H264M270 20V26"
+    stroke="#8B949E"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
