@@ -1,234 +1,174 @@
-[README.md](https://github.com/user-attachments/files/36380424/README.md)
-<div align="center">
+# Bend & Compose — Neural Network Geometry Visualizer
 
-# Neural Network Geometry Visualizer
+An interactive deep learning playground built to make the **geometry of neural networks** tangible.
 
-### Don't just train a neural network. See what it learns.
+> *With a bend between layers, composition becomes powerful. Each neuron of the first hidden layer splits the plane along one soft straight line. The next layer combines those half-planes into bounded regions, and later layers sculpt those regions into shapes as intricate as the data require—like intertwined spirals, impossible for any single straight line.*
 
-An interactive visual laboratory for understanding how neural networks transform space, build decision boundaries, and turn simple geometric operations into complex classification behavior.
-
-[Explore the repository](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer) · [Report a bug](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues) · [Request a feature](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues)
-
-<br/>
-
-![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
-![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
-![Status](https://img.shields.io/badge/Project-Under%20development-orange)
-
-</div>
+Built from scratch in **TypeScript + React** with a zero-dependency neural network engine (custom backpropagation + Adam optimizer, 2D PCA latent projections, and a 3D perspective logit surface renderer).
 
 ---
 
-## The idea
+## Key Features
 
-Neural networks are often taught as a sequence of equations:
+### 1. 2D Decision Plane & Layer 1 Half-Plane Splits
+- Real-time decision boundary heatmap evaluated across `[-1, +1]²` with a colorblind-safe diverging palette (**Class A**: Azure circles, **Class B**: Amber diamonds).
+- Toggle **Layer 1 Split Lines** to overlay the exact straight-line thresholds (`w₁x₁ + w₂x₂ + b = 0`) learned by every neuron in the first hidden layer.
+- Click the plot in **+ Class A** / **+ Class B** mode to inject custom training points on the fly.
 
-\[
-x \rightarrow W_1x+b_1 \rightarrow \sigma(\cdot) \rightarrow \cdots \rightarrow \hat{y}
-\]
+### 2. 3D Perspective Logit Surface
+- Elevates raw pre-activation logits `z(x₁, x₂)` (or post-activation `σ(z)` / `f(z)`) along the **Z-axis**.
+- Interactive orbit drag, zoom controls, camera presets (`Isometric`, `Side`, `Top`), auto-spin, translucent **`z = 0` decision plane**, and elevated data-point stems.
+- Visually contrasts **linear networks** (strictly flat tilted planes) against **nonlinear networks** (curved ridges and valleys piercing `z = 0`).
 
-You learn about weights, biases, activation functions, and gradient descent. You can calculate every step—and still struggle to understand what the network is *actually doing*.
+### 3. Interactive 2D Latent Space Sub-View
+- Click any layer column header (or switch to the **Latent Space** tab) to inspect how that layer folds the 2D coordinate grid and untangles nonlinear data.
+- Supports **PCA**, **Output-Axis Alignment** (projecting the final hidden layer onto the exact output weight normal `w·h + b = 0`), and custom **Neuron Pair** axes.
+- Includes a live **Input → Layer morph slider** and **Animate Fold** playback plus real-time 2D linear separability metrics.
 
-The missing piece is geometry.
+### 4. Interactive Network Graph & Weight Polarity Coloring
+- Every hidden and output neuron displays a live miniature decision boundary showing its individual feature map.
+- Add/remove hidden layers (0 to 3) and neurons per layer (1 to 8) interactively.
+- Toggle **Weight Colors** to encode edge polarity (positive vs negative) and scale connection width/opacity by `|w|`.
 
-A neural network doesn't merely manipulate numbers. Layer by layer, it transforms a space. Neurons create boundaries, activation functions bend and reshape representations, and deeper layers compose these transformations into increasingly expressive decision regions.
+### 5. Neuron Inspector (Live Formulas, Weights & Activations)
+- Click any neuron in the network graph to inspect:
+  - **Symbolic & plugged-in equations** (`z = Σ wᵢ·aᵢ + b`, `a = f(z)`) evaluated at the selected point.
+  - **Live operating point** `(z, f(z))` plotted directly on the neuron's activation curve.
+  - Complete **incoming activations, weights, and signed contributions** (`wᵢ·aᵢ`) with 1-click upstream and downstream neuron navigation.
+  - **Ground-truth vs prediction status** (`Correct` / `Misclassified`) when inspecting a dataset sample.
 
-**Neural Network Geometry Visualizer** is built to make those transformations visible.
+### 6. Synchronized Point Selection Across Every View
+- Click any dataset dot (or open coordinate) on the **Decision Plane**, **3D Surface**, or **Latent Space**—or use the coordinate sliders and **Class A / B Sample** buttons in the Neuron Inspector.
+- The selected point stays highlighted with a high-contrast target ring, coordinate guide lines, and floating tag (`#25 (-0.18, 0.20)`), synchronized across all views and the tutor chat.
 
-Instead of treating a trained model as a black box, explore its behavior as it learns. Follow the geometry, inspect the intermediate representations, and connect the mathematics of individual neurons to the final decision boundary.
+### 7. Movable & Dockable Workspace
+- Drag any section header (or use the move/width toolbar buttons) to rearrange the **Decision Plane**, **Network Graph**, and **Neuron Inspector** freely.
+- Switch between 1-click presets (**Default**, **Network + Inspector**, **Plane + Inspector**) or toggle **Side-by-Side / Full Width** per panel. Layout preferences persist automatically in `localStorage`.
 
-## What you can explore
+### 8. Guided Geometric Experiments
+Four 1-click presets walk step-by-step through composition:
+1. **Without a Bend (Straight Line)** — Linear `[6-6]` hitting the straight-line wall on Two Spirals.
+2. **First Layer Half-Planes** — Tanh `[6-6]` inspecting a single Layer 1 straight cut.
+3. **Layer 2 Combines Regions** — Tanh `[6-6]` intersecting cuts into bounded regions.
+4. **Conquering the Spiral** — Tanh `[8-8-4]` wrapping smoothly around both intertwined arms.
 
-### Decision boundaries, while the network learns
-
-Watch a network learn to separate data points and see how its decision regions evolve during training. Connect changes in the model to changes in the geometry of the classification space.
-
-### Layer-by-layer transformations
-
-Go beyond the final prediction. Inspect how successive layers compose their transformations and how a network builds a useful representation from its input.
-
-### 3D logit surfaces
-
-Explore model outputs as surfaces over the input plane. See how the network's confidence and class scores vary across space—not just at the training samples.
-
-### Neuron-level mathematics
-
-Open the neuron math inspector to connect a neuron's computation to its geometric effect. Follow the relationship between inputs, weights, bias, activation, and output.
-
-### Interactive learning across datasets
-
-Experiment with different datasets and observe how network behavior changes with the structure of the problem.
-
-### AI-assisted explanations
-
-The project includes a Gemini-powered assistant integration for live tutor responses. Configure a Gemini API key to enable API-backed assistance.
+### 9. Context-Aware Neural Network Tutor
+- Slide-over chat assistant (**Ask Tutor**) that sees your live dataset, architecture, activation bend, training metrics, active visualization, and the exact math of whichever neuron and point you are currently inspecting.
 
 ---
 
-## Why geometry?
+## Built-In Datasets & Activations
 
-Consider a dataset with one class concentrated in the center and another surrounding it.
+| Datasets | Geometric Challenge |
+| :--- | :--- |
+| **Two Spirals** | Intertwined arms — impossible for any single straight line |
+| **XOR Quadrants** | Opposite corners match — requires at least two bent cuts |
+| **Concentric Rings** | Inner core inside outer ring — encloses a closed region |
+| **Two Moons** | Interleaving crescents — needs a smooth S-bend |
+| **Linear Split** | Cleanly separable — solvable even with zero bends |
 
-A single linear classifier can only draw one straight decision boundary. It cannot enclose the center with a closed region.
+| Activations ("The Bend") | Behavior |
+| :--- | :--- |
+| **Tanh** | Smooth S-curve in `(-1, +1)`; produces crisp, soft half-planes |
+| **ReLU** | Piecewise-linear hinge (`max(0.02z, z)`); folds space along sharp creases |
+| **Sigmoid** | Smooth `0 → 1` squash |
+| **Linear (No Bend)** | Identity (`a = z`); stacks of layers collapse into one flat line |
 
-A neural network solves this by composing simpler operations:
+---
 
-1. **Linear transformations** let individual neurons respond to different directions and regions.
-2. **Nonlinear activations** prevent stacked layers from collapsing into one equivalent linear transformation.
-3. **Composition across layers** combines simple boundaries into more expressive regions.
-4. **Training** adjusts the parameters until those regions separate the data.
-
-That is the central idea behind this project: make the relationship between neural-network computation and geometry something you can inspect, not just memorize.
-
-## Getting started
+## Getting Started
 
 ### Prerequisites
+- **Node.js 22+** (or compatible runtime with npm)
 
-- Node.js 22 or newer
-- npm
-
-### 1. Clone the repository
-
+### 1. Clone & Install
 ```bash
-git clone https://github.com/RafMdn/Neural-Network-Geometry-Visualizer.git
-cd Neural-Network-Geometry-Visualizer
-```
-
-### 2. Install dependencies
-
-```bash
+git clone <your-repo-url>
+cd <your-repo-directory>
 npm install
 ```
 
-### 3. Configure environment variables
+### 2. Configure Environment (Optional — for Live Tutor Chat)
+The entire neural network visualizer, 3D surface, latent space, and neuron inspector run **100% locally in the browser** with no API key required.
 
-Copy the example environment file:
-
+To enable the server-side **Neural Network Tutor** chat drawer, copy `.env.example` to `.env` and add your API key:
 ```bash
 cp .env.example .env
 ```
-
-To enable Gemini-powered assistant responses, add your API key to `.env`:
-
+Then edit `.env`:
 ```env
-GEMINI_API_KEY=your_gemini_api_key
+GEMINI_API_KEY="your-api-key-here"
 ```
 
-You can obtain a key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-
-The visualizer's core experience and Gemini-backed assistance are separate concerns; the API key is needed for Gemini API calls.
-
-### 4. Start the development server
-
+### 3. Run in Development
 ```bash
 npm run dev
 ```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-Open the local URL printed by Vite/server in your terminal.
-
-### 5. Build for production
-
+### 4. Production Build & Start
 ```bash
 npm run build
-```
-
-To preview the production build locally:
-
-```bash
-npm run preview
-```
-
-Run the TypeScript check with:
-
-```bash
-npm run lint
+NODE_ENV=production npm start
 ```
 
 ---
 
-## Technology
+## Testing & Type Checking
 
-| Technology | Role |
-|---|---|
-| [React 19](https://react.dev/) | Interactive user interface |
-| [TypeScript](https://www.typescriptlang.org/) | Application logic and type safety |
-| [Vite 8](https://vite.dev/) | Development server and production build |
-| [Express](https://expressjs.com/) | Server-side application endpoints |
-| [Google GenAI SDK](https://ai.google.dev/gemini-api/docs) | Gemini-powered assistant integration |
-| [Tailwind CSS 4](https://tailwindcss.com/) | Styling |
-| [Motion](https://motion.dev/) | UI animation |
-| [Lucide](https://lucide.dev/) | Icons |
+All core mathematical, geometric, layout, and validation logic is decoupled from React and covered by unit tests using Node's native test runner (`node:test`):
 
-## Project structure
+```bash
+# Type-check the entire codebase
+npm run lint
+
+# Run all 38 unit tests
+npx tsx --test src/nn/*.test.ts src/layout/*.test.ts
+```
+
+---
+
+## Project Structure
 
 ```text
-Neural-Network-Geometry-Visualizer/
+├── server.ts                         # Express + Vite dev/prod server & SSE tutor chat endpoint
+├── index.html                        # App entry point & metadata
 ├── src/
-│   └── ...                 # Application source
-├── .env.example            # Environment variable template
-├── index.html              # Application entry HTML
-├── server.ts               # Express server and Gemini integration
-├── package.json            # Scripts and dependencies
-├── tsconfig.json           # TypeScript configuration
-└── vite.config.ts          # Vite configuration
+│   ├── App.tsx                       # Main workbench shell, training loop & synchronized state
+│   ├── nn/                           # Pure TypeScript ML & geometry modules (+ unit tests)
+│   │   ├── network.ts                # Custom MLP forward pass, backprop, Adam optimizer & field grid
+│   │   ├── datasets.ts               # Deterministic seeded dataset generators (Spiral, XOR, Rings, Moons, Linear)
+│   │   ├── inspector.ts              # Exact symbolic/numeric neuron math & upstream/downstream graph queries
+│   │   ├── latent.ts                 # 2D latent space projections (Jacobi PCA, Output-axis, Neuron Pair) & grid warp
+│   │   ├── surface3d.ts              # 3D logit surface evaluation, perspective projection & depth-sorted quads
+│   │   ├── pointSelection.ts         # Cross-view point snapping, selection & dataset reconciliation
+│   │   ├── weightStyle.ts            # Polarity & magnitude edge styling calculator
+│   │   ├── assistantContext.ts       # Live sandbox mathematical snapshot builder for the tutor
+│   │   └── assistantPrompt.ts        # Prompt formatting, contextual suggestions & server request validation
+│   ├── layout/
+│   │   └── workspaceLayout.ts        # Reorderable/dockable grid layout engine, presets & persistence
+│   └── components/                   # Interactive React UI & Canvas visualizers
+│       ├── DecisionPlaneCanvas.tsx   # 2D decision field, Layer 1 split lines & selected-point beacon
+│       ├── LogitSurface3DCanvas.tsx  # Interactive 3D perspective logit landscape
+│       ├── LatentSpaceCanvas.tsx     # Interactive 2D latent folding & morph canvas
+│       ├── NetworkGraph.tsx          # Interactive network DAG with live neuron boundary thumbnails
+│       ├── NeuronInspectorPanel.tsx  # Live equations, activation operating point & weights table
+│       ├── ActivationAndLossPanel.tsx# Activation bend preview & real-time loss chart
+│       ├── DockablePanel.tsx         # Drag-and-drop movable panel wrapper
+│       ├── GuidedStages.tsx          # Progressive 4-stage guided experiments
+│       └── AssistantChatDrawer.tsx   # Streaming Neural Network Tutor slide-over drawer
 ```
-
-The source tree may evolve as the project develops.
-
-## Learning path
-
-A useful way to explore the visualizer is to follow the same progression you would use to understand a neural network from first principles:
-
-| Step | Concept | What to pay attention to |
-|---|---|---|
-| 01 | Input space | Where the data points live |
-| 02 | Linear layer | How weights and biases define a boundary |
-| 03 | Activation function | Why nonlinearity changes what a network can represent |
-| 04 | Hidden representations | How layers reshape the space |
-| 05 | Decision boundary | How the network separates classes |
-| 06 | Logit surface | How model scores vary across the input space |
-| 07 | Training | How optimization changes the geometry |
-
-**A good experiment:** start with a dataset that cannot be separated by one straight line. Train a small network and watch how its intermediate transformations combine to create a nonlinear decision boundary.
-
-## Contributing
-
-Ideas, bug reports, and improvements are welcome.
-
-1. Fork the repository.
-2. Create a branch: `git checkout -b feat/your-feature`.
-3. Make your changes.
-4. Run the available checks: `npm run lint` and `npm run build`.
-5. Open a pull request describing the change.
-
-For larger changes, open an issue first so the direction can be discussed.
-
-## Roadmap
-
-Potential directions for the project include:
-
-- [ ] More guided, concept-by-concept learning experiments
-- [ ] More datasets and network configurations
-- [ ] Deeper inspection of activations and intermediate representations
-- [ ] Training visualizations that connect parameter updates to geometric changes
-- [ ] Shareable experiment configurations
-
-Have an idea? [Open a feature request](https://github.com/RafMdn/Neural-Network-Geometry-Visualizer/issues).
-
-## A note on the project
-
-This project is an educational visualizer. Its goal is to build intuition about neural-network behavior by making internal computations and geometric transformations easier to inspect.
-
-It is not intended to replace the mathematical foundations. It is intended to help the mathematics *click*.
 
 ---
 
-<div align="center">
+## Tech Stack
 
-**Built to make the geometry of learning visible.**
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas 2D, Lucide Icons
+- **Backend**: Express, Vite middleware (dev) / static SPA serving (prod), Server-Sent Events (SSE)
+- **Math Engine**: 100% custom TypeScript (no TensorFlow.js, PyTorch, or Three.js dependencies)
 
-[Back to top](#neural-network-geometry-visualizer)
+---
 
-</div>
+## License
+
+MIT
