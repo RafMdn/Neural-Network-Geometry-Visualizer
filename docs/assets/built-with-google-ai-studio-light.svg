@@ -1,26 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="286" height="48" viewBox="0 0 286 48" fill="none" role="img" aria-label="Built with Google AI Studio">
   <title>Built with Google AI Studio</title>
   <defs>
-    <linearGradient id="aistudio-sparkle-light" x1="12" y1="0" x2="24" y2="12" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4285F4" />
-      <stop offset="55%" stop-color="#1A73E8" />
-      <stop offset="100%" stop-color="#7B61FF" />
+    <linearGradient id="aistudio-top-base-light" x1="50" x2="102" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00B95C" />
+      <stop offset="1" stop-color="#3186FF" />
+    </linearGradient>
+    <radialGradient id="aistudio-top-glow-light" cx="92" cy="102" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D2E03C" />
+      <stop offset="0.4" stop-color="#7FCF55" stop-opacity="0.95" />
+      <stop offset="1" stop-color="#00B95C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="aistudio-bot-warm-light" x1="140" x2="172" y1="96" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBBC04" />
+      <stop offset="0.45" stop-color="#FA7A28" />
+      <stop offset="1" stop-color="#FC413D" />
+    </linearGradient>
+    <linearGradient id="aistudio-bot-blue-light" x1="97" x2="141" y1="146.6" y2="133" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3186FF" />
+      <stop offset="0.25" stop-color="#3186FF" stop-opacity="0.85" />
+      <stop offset="1" stop-color="#3186FF" stop-opacity="0" />
     </linearGradient>
   </defs>
 
   <!-- Crisp GitHub-light card button -->
   <rect x="0.75" y="0.75" width="284.5" height="46.5" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5" />
 
-  <!-- Official Google AI Studio Icon (24x24 scaled to 24x24 at x=16, y=12) -->
-  <g transform="translate(16, 12)">
+  <!-- Official Google AI Studio Logo (May 2026) centered at (28, 24) as 24x24 -->
+  <g transform="translate(12.64, 8.64) scale(0.16)">
     <path
-      d="M9.921 4.196H6.328A2.705 2.705 0 003.623 6.9v11.362a2.705 2.705 0 002.705 2.705h11.363a2.705 2.705 0 002.705-2.705v-4.756l1.623-1.113v5.87a4.329 4.329 0 01-4.328 4.328H6.328A4.329 4.329 0 012 18.263V6.901a4.328 4.328 0 014.328-4.329h4.545l-.952 1.624z"
-      fill="#1F2937"
-      fill-rule="evenodd"
+      fill="url(#aistudio-top-base-light)"
+      d="M161.23 55.76 79.92 98.11C53.06 112.1 21.01 92.5 21.01 62.08c0-22.42 18.08-40.59 40.37-40.58l91.57.04c18.88 0 25.04 25.5 8.28 34.22"
     />
     <path
-      d="M17.82 0c.145 0 .268.104.299.246a7 7 0 001.9 3.484 7 7 0 003.485 1.901c.142.031.246.154.246.3a.308.308 0 01-.246.298A7 7 0 0020.02 8.13a7 7 0 00-1.912 3.535.297.297 0 01-.288.238.297.297 0 01-.288-.238A7 7 0 0015.62 8.13a7 7 0 00-3.535-1.912.297.297 0 01-.238-.288c0-.14.1-.26.238-.288A7 7 0 0015.62 3.73 7.001 7.001 0 0017.521.246.308.308 0 0117.82 0z"
-      fill="url(#aistudio-sparkle-light)"
+      fill="url(#aistudio-top-glow-light)"
+      d="M161.23 55.76 79.92 98.11C53.06 112.1 21.01 92.5 21.01 62.08c0-22.42 18.08-40.59 40.37-40.58l91.57.04c18.88 0 25.04 25.5 8.28 34.22"
+    />
+    <path
+      fill="url(#aistudio-bot-warm-light)"
+      d="m30.77 136.24 81.31-42.35c26.86-13.99 58.91 5.61 58.91 36.03 0 22.42-18.08 40.59-40.37 40.58l-91.57-.04c-18.88 0-25.04-25.5-8.28-34.22"
+    />
+    <path
+      fill="url(#aistudio-bot-blue-light)"
+      d="m30.77 136.24 81.31-42.35c26.86-13.99 58.91 5.61 58.91 36.03 0 22.42-18.08 40.59-40.37 40.58l-91.57-.04c-18.88 0-25.04-25.5-8.28-34.22"
     />
   </g>
 
