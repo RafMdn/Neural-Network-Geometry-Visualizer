@@ -51,6 +51,7 @@ import {
 } from './components/WorkspaceLayoutOverlay';
 import { GuidedStages, type GuidedStageConfig } from './components/GuidedStages';
 import { AssistantChatDrawer } from './components/AssistantChatDrawer';
+import { SpaceTransformationCourse } from './components/SpaceTransformationCourse';
 import { buildSandboxContextSnapshot } from './nn/assistantContext';
 import {
   reconcileSelectedPoint,
@@ -93,6 +94,15 @@ function captureBoundaryKeyframe(
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState<'visualizer' | 'space-transformation'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'space-transformation' || window.location.hash === '#space-transformation') {
+        return 'space-transformation';
+      }
+    }
+    return 'visualizer';
+  });
   const [datasetId, setDatasetId] = useState<DatasetId>('spiral');
   const [noise, setNoise] = useState<number>(0.03);
   const [data, setData] = useState<DataPoint[]>(() =>
@@ -547,18 +557,54 @@ export default function App() {
     ]
   );
 
+  const handleOpenBowlInVisualizer = useCallback((bowlNet: NetworkModel) => {
+    setIsTraining(false);
+    setActiveStageId(null);
+    setDatasetId('rings');
+    setNoise(0.025);
+    const nextData = generateDataset('rings', 200, 0.025, 42);
+    setData(nextData);
+    dataRef.current = nextData;
+    setSelectedPoint((prev) => reconcileSelectedPoint(prev, nextData));
+    setHiddenLayers([...bowlNet.hiddenLayers]);
+    setActivation(bowlNet.activation);
+    setInspectedNeuron(null);
+    setShowHalfPlanes(true);
+    setStageView('surface3d');
+
+    const latest = evaluateMetrics(bowlNet, nextData);
+    const history: BoundaryKeyframe[] = [captureBoundaryKeyframe(bowlNet, latest)];
+    networkRef.current = bowlNet;
+    boundaryHistoryRef.current = history;
+    setBoundaryHistory(history);
+    setStepTransitionFrames(null);
+    setTransitionDurationMs(0);
+    setResetNonce((n) => n + 1);
+    setMetrics(latest);
+    setRenderTick((t) => t + 1);
+    setActivePage('visualizer');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
   return (
     <div
       className="min-h-screen flex flex-col bg-slate-50 text-slate-900"
+      data-page={activePage}
       data-epoch={metrics.epoch}
       data-accuracy={accuracyPct}
       data-activation={activation}
     >
       {/* Top Bar Contract: 3 zones, gap-8, single-line controls */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="#sandbox"
+            onClick={(e) => {
+              e.preventDefault();
+              setActivePage('visualizer');
+            }}
             className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             ManifoldLab
@@ -566,26 +612,35 @@ export default function App() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="flex items-center gap-4 sm:gap-6 text-sm font-medium text-slate-600"
           >
-            <a
-              href="#sandbox"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => setActivePage('visualizer')}
+              aria-current={activePage === 'visualizer' ? 'page' : undefined}
+              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activePage === 'visualizer'
+                  ? 'border-sky-600 text-slate-900 font-semibold'
+                  : 'border-transparent hover:text-slate-900'
+              }`}
             >
-              Sandbox
-            </a>
-            <a
-              href="#stages"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              Visualizer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsTraining(false);
+                setActivePage('space-transformation');
+              }}
+              aria-current={activePage === 'space-transformation' ? 'page' : undefined}
+              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activePage === 'space-transformation'
+                  ? 'border-sky-600 text-slate-900 font-semibold'
+                  : 'border-transparent hover:text-slate-900'
+              }`}
             >
-              Guided Stages
-            </a>
-            <a
-              href="#intuition"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Geometric Intuition
-            </a>
+              Space Transformation
+            </button>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -593,33 +648,49 @@ export default function App() {
               type="button"
               onClick={() => setIsChatOpen(true)}
               data-testid="open-tutor-btn"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             >
               <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
               <span>Ask Tutor</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setIsTraining((v) => !v)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-            >
-              {isTraining ? (
-                <>
-                  <Pause className="w-3.5 h-3.5" />
-                  <span>Pause Training</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Train Network</span>
-                </>
-              )}
-            </button>
+            {activePage === 'visualizer' ? (
+              <button
+                type="button"
+                onClick={() => setIsTraining((v) => !v)}
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                {isTraining ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" />
+                    <span>Pause Training</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Train Network</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActivePage('visualizer')}
+                className="hidden sm:inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                <span>Open Visualizer</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1380px] w-full mx-auto px-6 py-6 flex flex-col gap-10">
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-10">
+        {activePage === 'space-transformation' ? (
+          <SpaceTransformationCourse
+            onOpenInVisualizer={handleOpenBowlInVisualizer}
+          />
+        ) : (
+        <>
         {/* Compact Intro + Live Simulation Control Strip */}
         <section id="sandbox" className="flex flex-col gap-5">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -1194,19 +1265,9 @@ export default function App() {
             </p>
           </div>
         </section>
+        </>
+        )}
       </main>
-
-      {!isChatOpen && (
-        <button
-          type="button"
-          onClick={() => setIsChatOpen(true)}
-          aria-label="Open Neural Network Tutor chat"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-full shadow-lg border border-slate-700/60 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-        >
-          <MessageSquare className="w-4 h-4 text-sky-400" />
-          <span>Ask Tutor</span>
-        </button>
-      )}
 
       <WorkspaceLayoutOverlay
         isOpen={layoutOverlay.open}
